@@ -14,27 +14,33 @@ class Neo4jConnection:
         except Exception as e:
             print("Failed to create the driver:", e)
 
+    def __enter__(self):
+        """Context manager entry."""
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        """Context manager exit - ensures driver is closed."""
+        self.close()
+        return False
+
     def close(self):
         if self._driver is not None:
             self._driver.close()
 
     def query(self, query, parameters=None, db=None):
+        """
+        Execute a Cypher query using context manager for automatic session cleanup.
+        """
         assert self._driver is not None, "Driver not initialized!"
-        session = None
-        response = None
-        try:
-            session = (
-                self._driver.session(database=db)
-                if db is not None
-                else self._driver.session()
-            )
-            response = list(session.run(query, parameters))
-        except Exception as e:
-            print("Query failed:", e)
-        finally:
-            if session is not None:
-                session.close()
-        return response
+
+        # Use context manager for automatic session cleanup
+        with self._driver.session(database=db) if db else self._driver.session() as session:
+            try:
+                response = list(session.run(query, parameters))
+                return response
+            except Exception as e:
+                print("Query failed:", e)
+                raise
 
 
 def get_connection():

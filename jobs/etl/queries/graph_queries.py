@@ -79,7 +79,7 @@ def add_biosample_sex_attribute(rows):
 
 def add_biosample_geo_attribute(rows):
     # Note: geo attributes are stored as arrays since there can be multiple attribute values with geo information
-    #  We first clear the existing attributes and then append the new ones in a list
+    # Optimization: Use COLLECT to aggregate values per biosample, avoiding O(n²) list concatenation
     query = """
         CALL apoc.periodic.iterate(
         "MATCH (n:SRA) RETURN n",
@@ -94,15 +94,22 @@ def add_biosample_geo_attribute(rows):
     """
     conn.query(query=query)
 
+    # Optimized query: Collect all values per biosample first, then set once
     query = """
         UNWIND $rows as row
-        MATCH (n:SRA {bioSample: row.biosample})
+        WITH row.biosample as biosample,
+             COLLECT(row.attribute_name) as attrNames,
+             COLLECT(row.attribute_value) as attrValues,
+             COLLECT(row.gm4326_id) as geoIds,
+             COLLECT(row.gp4326_wwf_tew_id) as biomeIds,
+             COLLECT(row.biome_name) as biomeNames
+        MATCH (n:SRA {bioSample: biosample})
         SET n += {
-            bioSampleGeoAttributeNames: coalesce(n.bioSampleGeoAttributeNames, []) + coalesce(row.attribute_name, []),
-            bioSampleGeoAttributeValues: coalesce(n.bioSampleGeoAttributeValues, []) + coalesce(row.attribute_value, []),
-            bioSampleGeoId: coalesce(n.bioSampleGeoId, []) + coalesce(row.gm4326_id, []),
-            bioSampleGeoBiomeId: coalesce(n.bioSampleGeoBiomeId, []) + coalesce(row.gp4326_wwf_tew_id, []),
-            bioSampleGeoBiomeName: coalesce(n.bioSampleGeoBiomeName, []) + coalesce(row.biome_name, [])
+            bioSampleGeoAttributeNames: n.bioSampleGeoAttributeNames + attrNames,
+            bioSampleGeoAttributeValues: n.bioSampleGeoAttributeValues + attrValues,
+            bioSampleGeoId: n.bioSampleGeoId + geoIds,
+            bioSampleGeoBiomeId: n.bioSampleGeoBiomeId + biomeIds,
+            bioSampleGeoBiomeName: n.bioSampleGeoBiomeName + biomeNames
         }
     """
     return batch_insert_data(query, rows)
@@ -325,14 +332,17 @@ def add_disease_edges(rows):
 
 def add_sra_disease_edges(rows):
     # Note: disease attributes are stored as arrays since there can be multiple attribute values with disease information
+    # Optimization: Collect values per edge first to avoid repeated list concatenation
     query = '''
             UNWIND $rows as row
-            MATCH (s:SRA), (t:Disease)
-            WHERE s.bioSample = row.biosample AND t.doId = row.do_id
+            WITH row.biosample as biosample, row.do_id as doId,
+                 COLLECT(row.source) as sources,
+                 COLLECT(row.text) as texts
+            MATCH (s:SRA {bioSample: biosample}), (t:Disease {doId: doId})
             MERGE (s)-[r:HAS_DISEASE]->(t)
             SET r += {
-                source: coalesce(r.source, []) + coalesce(row.source, []),
-                text: coalesce(r.text, []) + coalesce(row.text, [])
+                source: coalesce(r.source, []) + sources,
+                text: coalesce(r.text, []) + texts
             }
             '''
     return batch_insert_data(query, rows)

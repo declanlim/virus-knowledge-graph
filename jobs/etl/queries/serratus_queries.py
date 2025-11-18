@@ -30,17 +30,34 @@ def read_ddf_from_disk(cache_file_path=""):
 
 
 def get_query_results(query="", cache_filename="", conn=None):
-    # reading directly from PSQL to a pandas dataframe with read_sql_query
-    # is memory intensive. instead, write to EBS disk then read csv into a
-    # partitioned dataframe with dask
-    # TODO: improve redundant loading of dataframe on creation
+    """
+    Execute SQL query and return results as Dask DataFrame.
 
-    if not os.path.exists(EXTRACT_DIR):
-        os.makedirs(EXTRACT_DIR)
+    Uses disk-based caching to avoid re-querying the database on subsequent runs.
+    This approach is memory-efficient for large datasets as it:
+    1. Uses PostgreSQL's native COPY command for fast CSV export
+    2. Reads data as partitioned Dask DataFrame (lazy loading)
+    3. Avoids loading entire dataset into memory
 
-    cache_file_path = EXTRACT_DIR + cache_filename
+    Args:
+        query: SQL query to execute
+        cache_filename: Filename for caching results
+        conn: Optional database connection (creates new if None)
+
+    Returns:
+        Dask DataFrame with query results
+    """
+    # Ensure cache directory exists
+    os.makedirs(EXTRACT_DIR, exist_ok=True)
+
+    cache_file_path = os.path.join(EXTRACT_DIR, cache_filename)
+
+    # Only query database if cache doesn't exist
     if not os.path.exists(cache_file_path):
+        print(f"Cache miss: querying database and writing to {cache_filename}")
         write_query_to_disk(query, cache_file_path, conn)
+    else:
+        print(f"Cache hit: reading from {cache_filename}")
 
     return read_ddf_from_disk(cache_file_path)
 

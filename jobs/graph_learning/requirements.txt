@@ -1,18 +1,19 @@
-graphdatascience===1.8
-neo4j==5.7.0
-pandas==1.5.3
-dask==2023.4.1
-networkx==3.1
+# Updated dependencies for Python 3.11
+graphdatascience==1.11
+neo4j==5.24.0
+pandas==2.2.2
+dask==2024.8.0
+networkx==3.3
 -f https://download.pytorch.org/whl/cpu/torch_stable.html
--f https://data.pyg.org/whl/torch-2.0.0+cpu.html
-torch==2.0.0+cpu
+-f https://data.pyg.org/whl/torch-2.4.0+cpu.html
+torch==2.4.0+cpu
 torch-scatter
 torch-sparse
 torch-geometric
 pyg-lib
 # torchvision
-psycopg2==2.9.6
-openai
-json-repair
-scikit-learn
-scipy
+psycopg2-binary==2.9.9
+openai==1.40.0
+json-repair==0.28.3
+scikit-learn==1.5.1
+scipy==1.14.1
