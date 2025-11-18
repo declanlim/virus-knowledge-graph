@@ -151,15 +151,7 @@ def add_sotu_labels():
 
 
 def add_palmprint_msa_edges(rows):
-    # query = '''
-    #         UNWIND $rows as row
-    #         MATCH (s:Palmprint), (t:Palmprint)
-    #         WHERE toFloat(row.pident) > 0
-    #           AND s.palmId = row.palm_id1
-    #               AND t.palmId = row.palm_id2
-    #         MERGE (s)-[r:SEQUENCE_ALIGNMENT]->(t)
-    #         SET r.percentIdentity = toFloat(row.pident)
-    #         '''
+    """Add Multiple Sequence Alignment edges between palmprints based on distance."""
     query = """
             UNWIND $rows as row
             MATCH (s:Palmprint), (t:Palmprint)
@@ -264,27 +256,12 @@ def add_tissue_edges(rows):
 
 
 def add_sra_tissue_edges(rows):
-    ## Alt query: runs faster on low-memory instance (using file path /var/lib/neo4j/import)
-    # alt_query = '''
-    #     CALL apoc.periodic.iterate(
-    #     "
-    #         LOAD CSV WITH HEADERS FROM 'file:///biosample_tissue_edges.csv' AS row
-    #         RETURN row
-    #     ","
-    #         MATCH (s:SRA), (t:Tissue)
-    #         WHERE s.bioSample = row.biosample_id AND t.btoId = row.bto_id
-    #         MERGE (s)-[r:HAS_TISSUE_METADATA]->(t)
-    #         SET r += {
-    #             sourceKey: row.source,
-    #             sourceValue: row.text
-    #         }
-    #     ",
-    #     {batchSize:10000, parallel:False, retries: 0})
-    #     YIELD batches, total, errorMessages
-    #     RETURN batches, total, errorMessages
-    # '''
-    # conn.query(query=alt_query)
+    """
+    Add edges linking SRA samples to tissue types.
 
+    Note: For low-memory instances, an alternative approach using LOAD CSV
+    with file:// protocol can be used. See git history for alternative implementation.
+    """
     query = """
         UNWIND $rows as row
         MATCH (s:SRA), (t:Tissue)

@@ -57,50 +57,32 @@ def create_pyg_graph(
     )
 
     if 'taxon_nodes.csv' in node_file_paths:
+        # Note: Can also use IdentityEncoder for rankEncoded or FastRP_embedding if available
         taxon_x, taxon_mapping = load_node_tensor(
             filename=f'{dir_name}/taxon_nodes.csv',
             index_col='appId',
             encoders={
-                # 'rankEncoded': IdentityEncoder(
-                #     dtype=torch.long, is_tensor=True),
                 'features': ListEncoder(),
-                # 'FastRP_embedding': ListEncoder(),
             }
         )
         data['taxon'].x = taxon_x
         data['taxon'].node_id = torch.arange(len(taxon_mapping))
-
         mappings['taxon'] = taxon_mapping
 
     if 'sotu_nodes.csv' in node_file_paths:
+        # Note: Can also use IdentityEncoder for centroidEncoded or FastRP_embedding if available
         sotu_x, sotu_mapping = load_node_tensor(
             filename=f'{dir_name}/sotu_nodes.csv',
             index_col='appId',
             encoders={
-                # 'centroidEncoded': IdentityEncoder(
-                #   dtype=torch.long, is_tensor=True),
                 'features': ListEncoder(),
-                # 'FastRP_embedding': ListEncoder(),
             }
         )
-        data['sotu'].x = sotu_x #torch.arange(0, len(sotu_mapping))
+        data['sotu'].x = sotu_x
         data['sotu'].node_id = torch.arange(len(sotu_mapping))
-
         mappings['sotu'] = sotu_mapping
 
-    # if 'tissue_nodes.csv' in node_file_paths:
-    #     tissue_x, tissue_mapping = load_node_tensor(
-    #         filename=f'{dir_name}/tissue_nodes.csv',
-    #         index_col='appId',
-    #         encoders={
-    #             # 'centroidEncoded': IdentityEncoder(
-    #             #   dtype=torch.long, is_tensor=True),
-    #             'features': ListEncoder(),
-    #             # 'FastRP_embedding': ListEncoder(),
-    #         }
-    #     )
-    #     data['tissue'].x = tissue_x # torch.arange(0, len(tissue_mapping))
-    #     mappings['tissue'] = tissue_mapping
+    # Note: Tissue nodes are currently disabled but can be re-enabled if needed
 
     if 'sotu_has_host_stat_edges.csv' in rel_file_paths:
         edge_index, edge_label = load_edge_tensor(

@@ -2,9 +2,10 @@ import os
 
 from datasources.psql import get_serratus_connection
 import dask.dataframe as dd
+from config import SQL_CACHE_DIR, DASK_BLOCKSIZE, DASK_DTYPE
 
 
-EXTRACT_DIR = "/mnt/graphdata/query_cache/sql/"
+EXTRACT_DIR = SQL_CACHE_DIR
 
 
 def write_query_to_disk(query="", cache_file_path="", conn=None):
@@ -19,9 +20,8 @@ def write_query_to_disk(query="", cache_file_path="", conn=None):
 
 def read_ddf_from_disk(cache_file_path=""):
     try:
-        # Neo4j works best with batches of 10k - 100k, this blocksize
-        # approximates that range
-        df = dd.read_csv(cache_file_path, dtype="string", blocksize="1MB")
+        # Neo4j works best with batches of 10k - 100k, this blocksize approximates that range
+        df = dd.read_csv(cache_file_path, dtype=DASK_DTYPE, blocksize=DASK_BLOCKSIZE)
         print("Reading local cached file", cache_file_path)
         return df
     except BaseException:
