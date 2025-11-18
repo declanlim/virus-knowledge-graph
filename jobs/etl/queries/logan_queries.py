@@ -52,7 +52,7 @@ def get_biosample_geo_df():
             attribute_name,
             attribute_value,
             gm4326_id,
-            gp4326_wwf_tew_id
+            gp4326_wwf_tew_id,
             CASE
             WHEN gp4326_wwf_tew_id = 'WWF_TEW_BIOME_01' THEN 'Tropical & Subtropical Moist Broadleaf Forests'
             WHEN gp4326_wwf_tew_id = 'WWF_TEW_BIOME_02' THEN 'Tropical & Subtropical Dry Broadleaf Forests'

@@ -23,7 +23,7 @@ def run():
     print('Initalize batch loaders')
     train_loader = pyg_queries.get_train_loader(train_data)
     val_loader = pyg_queries.get_val_loader(val_data)
-    test_loader = pyg_queries.get_val_loader(train_data)
+    test_loader = pyg_queries.get_val_loader(test_data)
 
     print('Running train and eval loop')
     stats = pyg_queries.train_and_eval_loop(
